@@ -85,13 +85,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Any settings change re-evaluates what the island should show.
         prefs.objectWillChange
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.refreshActivity() }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.refreshActivity()
+                if self.screenChoice() !== self.screen { self.layoutPanel() }
+                self.checkFullScreen()
+            }
             .store(in: &bag)
+
+        // Full-screen detection runs only on Space / app switches — no polling.
+        let ws = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.checkFullScreen() }
+            }
+        }
 
         nowPlaying.onUpdate = { [weak self] info, art, accent in self?.apply(info, art, accent) }
         nowPlaying.start()
 
-        if ProcessInfo.processInfo.environment["ISLAND_PREVIEW"] == "expanded" { holdOpen = true; model.expanded = true }
+        // Dev hook for screenshots: opens the island 1.5 s after launch and holds it open.
+        if ProcessInfo.processInfo.environment["ISLAND_PREVIEW"] == "expanded" {
+            holdOpen = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.expand() }
+        }
     }
 
     /// Double-clicking Island in /Applications while it's running opens Settings.
@@ -108,9 +125,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Geometry
 
+    /// Built-in (notched) display, or the primary display with the menu bar.
+    private func screenChoice() -> NSScreen? {
+        let primary = NSScreen.screens.first
+        if prefs.display == .main { return primary }
+        return NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? primary
+    }
+
     private func layoutPanel() {
-        let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens.first
-        guard let s else { return }
+        guard let s = screenChoice() else { return }
         screen = s
         if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea {
             model.notch = CGSize(width: s.frame.width - l.width - r.width, height: s.safeAreaInsets.top)
@@ -136,7 +159,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Hover / click → expand, leave → collapse
 
+    // MARK: Full screen
+
+    private var hiddenForFullScreen = false
+
+    /// A layer-0 window from the frontmost app covering the whole island screen = full screen.
+    private func checkFullScreen() {
+        var hide = false
+        if prefs.hideInFullScreen, let s = screen, let app = NSWorkspace.shared.frontmostApplication,
+           app.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+            let primaryHeight = NSScreen.screens.first?.frame.height ?? s.frame.height
+            let target = CGRect(x: s.frame.minX, y: primaryHeight - s.frame.maxY, width: s.frame.width, height: s.frame.height)
+            let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] ?? []
+            hide = windows.contains { w in
+                guard (w[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier,
+                      (w[kCGWindowLayer as String] as? Int) == 0,
+                      let b = w[kCGWindowBounds as String] as! CFDictionary?,
+                      let r = CGRect(dictionaryRepresentation: b) else { return false }
+                return r == target
+            }
+        }
+        guard hide != hiddenForFullScreen else { return }
+        hiddenForFullScreen = hide
+        if hide { model.expanded = false; panel.ignoresMouseEvents = true }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.2
+            panel.animator().alphaValue = hide ? 0 : 1
+        }
+    }
+
     private func trackMouse() {
+        guard !hiddenForFullScreen else { return }
         let inside = hitRect().contains(NSEvent.mouseLocation)
         if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
         guard inside != hovering else { return }
@@ -149,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.expand()
             }
             expandWork = w
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07, execute: w)
+            DispatchQueue.main.asyncAfter(deadline: .now() + prefs.openDelay, execute: w)
         } else {
             expandWork?.cancel()
             let w = DispatchWorkItem { [weak self] in
@@ -159,12 +213,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.updateSpectrum()
             }
             collapseWork = w
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: w)
+            DispatchQueue.main.asyncAfter(deadline: .now() + prefs.closeDelay, execute: w)
         }
     }
 
     private func expand() {
-        guard !model.expanded else { return }
+        guard !model.expanded, !hiddenForFullScreen else { return }
+        if !prefs.openWhenIdle && !model.media.hasContent { return }
         model.expanded = true
         if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
         updateSpectrum()

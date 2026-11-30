@@ -10,53 +10,97 @@ func render(_ px: Int) -> Data {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let ctx = NSGraphicsContext.current!.cgContext
+    func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
+        NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
+    }
 
-    // macOS icon grid: 824/1024 body with a soft drop shadow.
+    // macOS icon grid: 824/1024 body, soft drop shadow.
     let inset = s * 100 / 1024
     let body = CGRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
-    let squircle = NSBezierPath(roundedRect: body, xRadius: body.width * 0.2237, yRadius: body.width * 0.2237)
+    let radius = body.width * 0.2237
+    let squircle = NSBezierPath(roundedRect: body, xRadius: radius, yRadius: radius)
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.012), blur: s * 0.03, color: NSColor.black.withAlphaComponent(0.35).cgColor)
+    ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.01), blur: s * 0.025, color: NSColor.black.withAlphaComponent(0.4).cgColor)
     NSColor.black.setFill(); squircle.fill()
     ctx.restoreGState()
 
-    // Deep night gradient with a faint warm glow under the island.
+    // Graphite body: near-black, a breath lighter at the top.
+    NSGraphicsContext.saveGraphicsState()
     squircle.addClip()
-    NSGradient(colors: [NSColor(srgbRed: 0.16, green: 0.15, blue: 0.22, alpha: 1),
-                        NSColor(srgbRed: 0.03, green: 0.03, blue: 0.05, alpha: 1)])!
-        .draw(in: body, angle: -90)
-    NSGradient(colors: [NSColor(srgbRed: 1, green: 0.27, blue: 0.45, alpha: 0.38), .clear])!
-        .draw(fromCenter: CGPoint(x: body.midX, y: body.midY + s * 0.02), radius: 0,
-              toCenter: CGPoint(x: body.midX, y: body.midY + s * 0.02), radius: s * 0.42, options: [])
+    NSGradient(colors: [rgb(38, 38, 42), rgb(14, 14, 16), rgb(4, 4, 5)],
+               atLocations: [0, 0.55, 1], colorSpace: .sRGB)!.draw(in: body, angle: -90)
 
     // The island.
-    let iw = body.width * 0.74, ih = body.width * 0.22
-    let island = CGRect(x: body.midX - iw / 2, y: body.midY - ih / 2 + s * 0.03, width: iw, height: ih)
+    let iw = body.width * 0.62, ih = body.width * 0.19
+    let island = CGRect(x: body.midX - iw / 2, y: body.midY - ih / 2 + body.height * 0.06, width: iw, height: ih)
     let pill = NSBezierPath(roundedRect: island, xRadius: ih / 2, yRadius: ih / 2)
-    NSColor.black.setFill(); pill.fill()
-    NSColor.white.withAlphaComponent(0.10).setStroke(); pill.lineWidth = s * 0.004; pill.stroke()
 
-    // Album art tile.
-    let a = ih * 0.62
-    let art = CGRect(x: island.minX + ih * 0.22, y: island.midY - a / 2, width: a, height: a)
-    let artPath = NSBezierPath(roundedRect: art, xRadius: a * 0.24, yRadius: a * 0.24)
-    NSGraphicsContext.saveGraphicsState(); artPath.addClip()
-    NSGradient(colors: [NSColor(srgbRed: 1, green: 0.55, blue: 0.2, alpha: 1),
-                        NSColor(srgbRed: 1, green: 0.2, blue: 0.47, alpha: 1),
-                        NSColor(srgbRed: 0.55, green: 0.25, blue: 1, alpha: 1)])!.draw(in: art, angle: -45)
+    // Aurora under the island: three colored glows, drawn as shadows of the pill.
+    for (dx, color) in [(-0.22, rgb(255, 64, 129, 0.85)), (0.0, rgb(136, 84, 255, 0.85)), (0.22, rgb(56, 189, 248, 0.85))] {
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: iw * dx, height: -ih * 0.55), blur: s * 0.11, color: color.cgColor)
+        NSColor.black.setFill()
+        NSBezierPath(roundedRect: island.insetBy(dx: iw * 0.18, dy: ih * 0.1), xRadius: ih / 2, yRadius: ih / 2).fill()
+        ctx.restoreGState()
+    }
+
+    // Glass pill: pure black with a rim of light that fades down its sides.
+    NSColor.black.setFill(); pill.fill()
+    NSGraphicsContext.saveGraphicsState()
+    pill.addClip()
+    NSGradient(colors: [NSColor.white.withAlphaComponent(0.10), .clear])!
+        .draw(in: CGRect(x: island.minX, y: island.midY, width: iw, height: ih / 2), angle: -90)
+    NSGraphicsContext.restoreGraphicsState()
+    let rim = NSBezierPath(roundedRect: island.insetBy(dx: s * 0.002, dy: s * 0.002), xRadius: ih / 2, yRadius: ih / 2)
+    rim.lineWidth = s * 0.004
+    NSGraphicsContext.saveGraphicsState()
+    let strokeArea = CGRect(x: island.minX - s * 0.01, y: island.minY - s * 0.01, width: iw + s * 0.02, height: ih + s * 0.02)
+    let rimMask = rim.copy() as! NSBezierPath
+    _ = rimMask
+    ctx.saveGState()
+    ctx.addPath(rim.cgPath)
+    ctx.setLineWidth(s * 0.004)
+    ctx.replacePathWithStrokedPath()
+    ctx.clip()
+    NSGradient(colors: [NSColor.white.withAlphaComponent(0.38), NSColor.white.withAlphaComponent(0.04)])!
+        .draw(in: strokeArea, angle: -90)
+    ctx.restoreGState()
     NSGraphicsContext.restoreGraphicsState()
 
-    // Equalizer bars.
-    let heights: [CGFloat] = [0.38, 0.78, 0.55, 1.0, 0.46, 0.7]
-    let bw = ih * 0.085, gap = ih * 0.07, maxH = ih * 0.52
-    var x = island.maxX - ih * 0.28 - CGFloat(heights.count) * bw - CGFloat(heights.count - 1) * gap
-    NSColor(srgbRed: 1, green: 0.32, blue: 0.5, alpha: 1).setFill()
+    // Equalizer: five slim white bars, left of center.
+    let heights: [CGFloat] = [0.42, 0.86, 0.6, 1.0, 0.5]
+    let bw = ih * 0.075, gap = ih * 0.075, maxH = ih * 0.48
+    var x = island.minX + ih * 0.42
     for h in heights {
         let bh = max(bw, maxH * h)
-        NSBezierPath(roundedRect: CGRect(x: x, y: island.midY - bh / 2, width: bw, height: bh),
-                     xRadius: bw / 2, yRadius: bw / 2).fill()
+        let bar = NSBezierPath(roundedRect: CGRect(x: x, y: island.midY - bh / 2, width: bw, height: bh), xRadius: bw / 2, yRadius: bw / 2)
+        NSGraphicsContext.saveGraphicsState()
+        bar.addClip()
+        NSGradient(colors: [NSColor.white, NSColor.white.withAlphaComponent(0.7)])!
+            .draw(in: CGRect(x: x, y: island.midY - maxH / 2, width: bw, height: maxH), angle: -90)
+        NSGraphicsContext.restoreGraphicsState()
         x += bw + gap
     }
+
+    // Camera lens on the right, like the real island.
+    let lens = ih * 0.34
+    let lensRect = CGRect(x: island.maxX - ih * 0.5 - lens / 2, y: island.midY - lens / 2, width: lens, height: lens)
+    NSGradient(colors: [rgb(28, 30, 48), rgb(6, 6, 10)])!.draw(in: NSBezierPath(ovalIn: lensRect), angle: -60)
+    let glint = lens * 0.26
+    rgb(120, 140, 255, 0.55).setFill()
+    NSBezierPath(ovalIn: CGRect(x: lensRect.midX - glint * 0.2, y: lensRect.midY + glint * 0.1, width: glint, height: glint)).fill()
+
+    // Hairline highlight around the top edge of the body.
+    NSGraphicsContext.restoreGraphicsState()
+    ctx.saveGState()
+    ctx.addPath(NSBezierPath(roundedRect: body.insetBy(dx: s * 0.0015, dy: s * 0.0015), xRadius: radius, yRadius: radius).cgPath)
+    ctx.setLineWidth(s * 0.003)
+    ctx.replacePathWithStrokedPath()
+    ctx.clip()
+    NSGradient(colors: [NSColor.white.withAlphaComponent(0.22), .clear])!
+        .draw(in: CGRect(x: body.minX, y: body.midY, width: body.width, height: body.height / 2), angle: -90)
+    ctx.restoreGState()
+
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }

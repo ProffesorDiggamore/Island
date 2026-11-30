@@ -66,6 +66,21 @@ final class IslandModel: ObservableObject {
     }
 
     var activitySlot: CGFloat { notch.height + 8 }
-    var expandedWidth: CGFloat { max(notch.width + 400, 620) }
+    var expandedWidth: CGFloat {
+        switch Preferences.shared.islandSize {
+        case .compact: return max(notch.width + 300, 520)
+        case .regular: return max(notch.width + 400, 620)
+        case .wide: return max(notch.width + 520, 740)
+        }
+    }
+
+    /// Equalizer tint chosen in Settings.
+    var eqColor: NSColor {
+        switch Preferences.shared.eqColor {
+        case .album: return accent
+        case .white: return .white
+        case .custom: return Preferences.shared.customColor
+        }
+    }
     var mirrorHeight: CGFloat { 210 }
 }

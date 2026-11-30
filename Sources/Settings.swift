@@ -56,14 +56,33 @@ struct SettingsView: View {
                 .padding(.vertical, 4)
             }
 
-            Section("General") {
-                Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin },
-                                                         set: { model.actions.setLaunchAtLogin($0) }))
+            Section("Opening") {
                 Picker("Open the island", selection: $prefs.openMode) {
                     Text("On hover").tag(Preferences.OpenMode.hover)
                     Text("On click").tag(Preferences.OpenMode.click)
                 }
+                if prefs.openMode == .hover {
+                    DelayRow(title: "Open delay", value: $prefs.openDelay, range: 0...1)
+                }
+                DelayRow(title: "Close delay", value: $prefs.closeDelay, range: 0...2)
+                Toggle("Open when nothing is playing", isOn: $prefs.openWhenIdle)
                 Toggle("Haptic feedback", isOn: $prefs.haptics)
+            }
+
+            Section("Look") {
+                Picker("Animation", selection: $prefs.motion) {
+                    Text("Bouncy").tag(Preferences.Motion.bouncy)
+                    Text("Smooth").tag(Preferences.Motion.smooth)
+                    Text("Snappy").tag(Preferences.Motion.snappy)
+                }
+                .pickerStyle(.segmented)
+                Picker("Size when open", selection: $prefs.islandSize) {
+                    Text("Compact").tag(Preferences.IslandSize.compact)
+                    Text("Regular").tag(Preferences.IslandSize.regular)
+                    Text("Wide").tag(Preferences.IslandSize.wide)
+                }
+                .pickerStyle(.segmented)
+                Toggle("Show the playing app's icon", isOn: $prefs.showSourceIcon)
             }
 
             Section {
@@ -71,8 +90,14 @@ struct SettingsView: View {
                 Picker("Equalizer color", selection: $prefs.eqColor) {
                     Text("Album").tag(Preferences.EQColor.album)
                     Text("White").tag(Preferences.EQColor.white)
+                    Text("Custom").tag(Preferences.EQColor.custom)
                 }
                 .pickerStyle(.segmented)
+                if prefs.eqColor == .custom {
+                    ColorPicker("Custom color", selection: Binding(
+                        get: { Color(nsColor: prefs.customColor) },
+                        set: { prefs.customColor = NSColor($0) }), supportsOpacity: false)
+                }
                 Picker("After pausing, keep showing", selection: $prefs.linger) {
                     ForEach(Preferences.lingerChoices, id: \.0) { Text($0.1).tag($0.0) }
                 }
@@ -90,16 +115,46 @@ struct SettingsView: View {
                     .disabled(!prefs.showCamera)
             }
 
+            Section("Placement") {
+                Picker("Show on", selection: $prefs.display) {
+                    Text("Built-in display").tag(Preferences.Display.builtIn)
+                    Text("Main display").tag(Preferences.Display.main)
+                }
+                Toggle("Hide in full-screen apps", isOn: $prefs.hideInFullScreen)
+                Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin },
+                                                         set: { model.actions.setLaunchAtLogin($0) }))
+            }
+
             Section {
                 HStack {
-                    Text("Right-click the island for quick options.").foregroundStyle(.secondary)
+                    Button("Restore Defaults") { prefs.restoreDefaults() }
                     Spacer()
                     Button("Quit Island") { model.actions.quit() }
                 }
+            } footer: {
+                Text("Right-click the island any time to open Settings.").foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 480, height: 680)
+    }
+}
+
+/// Slider with a live readout, e.g. "0.35 s".
+private struct DelayRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 10) {
+                Slider(value: $value, in: range, step: 0.05).frame(width: 170)
+                Text(String(format: "%.2f s", value))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 48, alignment: .trailing)
+            }
+        }
     }
 }

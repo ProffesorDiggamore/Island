@@ -13,7 +13,7 @@ Island sits in the notch and stays out of the way. When music plays, the artwork
 | **Player** | Artwork, title, artist, scrubbable progress, previous / play-pause / next. Click the art to jump to the app playing. |
 | **Mirror** | The camera button opens a live mirror in the island. The camera turns off the moment it closes. |
 | **Stays put** | Lives in its own top-level window space, so three-finger swipes and Mission Control never move it. |
-| **Settings** | Hover or click to open, haptics, equalizer color, how long the pill stays after pausing, camera options, launch at login. |
+| **Settings** | Open on hover or click, open and close delays, animation style (Bouncy / Smooth / Snappy), open size (Compact / Regular / Wide), equalizer color (album, white, or any custom color), how long the pill stays after pausing, open when idle, app icon, camera options, which display, hide in full-screen apps, launch at login. |
 
 ## Install
 
@@ -23,7 +23,7 @@ Island sits in the notch and stays out of the way. When music plays, the artwork
 
 Requires macOS 14.2 or later on Apple silicon.
 
-Settings: double-click Island in Applications while it's running, click the gear in the open island, or right-click the island.
+Settings: right-click the island, or double-click Island in Applications while it's running.
 
 ## Build from source
 
@@ -56,6 +56,6 @@ Everything runs on your Mac. Audio is analyzed live in memory to draw the bars a
 - **Don't build inside `~/Documents`.** iCloud adds file metadata mid-build and breaks codesign. `build.sh` compiles in `~/Library/Caches/com.whoslandon.island`.
 - **Ad-hoc signing re-asks for permissions every build.** `build.sh` signs with your Apple Development identity when one exists so the audio and camera grants stick.
 - **The bundle ID `com.whoslandon.island` is permanent.** Permissions are tied to it.
-- **Content must be laid out at its final size.** If it's laid out at the animating size, text re-truncates every frame. Shrinking springs are critically damped, or the island dips smaller than the hardware notch. See the motion notes in `Sources/Views.swift`.
+- **Content must follow the box, not a timer.** Content is laid out once at its final size and revealed from the box's live, mid-animation size (`IslandSurface` + `reveal`). A fixed fade-in delay showed content before the box got around it. Shrinking springs are critically damped, or the island dips smaller than the hardware notch. See the motion notes in `Sources/Views.swift`.
 - **MediaRemote and SkyLight are private.** A future macOS can change them. Both fail soft.
-- `ISLAND_DEBUG=1` logs band levels to stderr. `ISLAND_PREVIEW=expanded` launches with the island held open for screenshots.
+- `ISLAND_DEBUG=1` logs band levels to stderr. `ISLAND_PREVIEW=expanded` opens the island 1.5 s after launch and holds it open, for screenshots and frame-by-frame animation checks.

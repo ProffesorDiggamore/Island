@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>com.whoslandon.island</string>
+    <key>CFBundleName</key><string>Island</string>
+    <key>CFBundleDisplayName</key><string>Island</string>
+    <key>CFBundleExecutable</key><string>Island</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>LSMinimumSystemVersion</key><string>14.2</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSCameraUsageDescription</key><string>Island uses the camera for the Mirror.</string>
+    <key>NSAudioCaptureUsageDescription</key><string>Island listens to what your Mac is playing to drive the live equalizer. Audio never leaves your Mac and is never recorded.</string>
+</dict>
+</plist>

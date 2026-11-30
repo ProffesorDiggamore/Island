@@ -13,7 +13,7 @@ Island sits in the notch and stays out of the way. When music plays, the artwork
 | **Player** | Artwork, title, artist, scrubbable progress, previous / play-pause / next. Click the art to jump to the app playing. |
 | **Mirror** | The camera button opens a live mirror in the island. The camera turns off the moment it closes. |
 | **Stays put** | Lives in its own top-level window space, so three-finger swipes and Mission Control never move it. |
-| **Settings** | Open on hover or click, open and close delays, animation style (Bouncy / Smooth / Snappy), open size (Compact / Regular / Wide), equalizer color (album, white, or any custom color), how long the pill stays after pausing, open when idle, app icon, camera options, which display, hide in full-screen apps, launch at login. |
+| **Settings** | Open on hover or click, open and close delays, animation style (Bouncy / Smooth / Snappy), open size (Compact / Regular / Wide), equalizer color (album, white, or any custom color), how long the pill stays after pausing, open when idle, haptic intensity (Light / Medium / Strong) and which moments get a tap, app icon, camera options, which display, hide in full-screen apps, launch at login. |
 
 ## Install
 
@@ -57,5 +57,6 @@ Everything runs on your Mac. Audio is analyzed live in memory to draw the bars a
 - **Ad-hoc signing re-asks for permissions every build.** `build.sh` signs with your Apple Development identity when one exists so the audio and camera grants stick.
 - **The bundle ID `com.whoslandon.island` is permanent.** Permissions are tied to it.
 - **Content must follow the box, not a timer.** Content is laid out once at its final size and revealed from the box's live, mid-animation size (`IslandSurface` + `reveal`). A fixed fade-in delay showed content before the box got around it. Shrinking springs are critically damped, or the island dips smaller than the hardware notch. See the motion notes in `Sources/Views.swift`.
+- **NSHapticFeedbackManager is silent for background apps.** Island never becomes frontmost, so `Sources/Haptics.swift` drives the Force Touch actuator through MultitouchSupport (actuation IDs 3 / 4 / 6 = light / medium / strong) and falls back to the public API if that fails.
 - **MediaRemote and SkyLight are private.** A future macOS can change them. Both fail soft.
 - `ISLAND_DEBUG=1` logs band levels to stderr. `ISLAND_PREVIEW=expanded` opens the island 1.5 s after launch and holds it open, for screenshots and frame-by-frame animation checks.

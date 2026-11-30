@@ -66,7 +66,32 @@ struct SettingsView: View {
                 }
                 DelayRow(title: "Close delay", value: $prefs.closeDelay, range: 0...2)
                 Toggle("Open when nothing is playing", isOn: $prefs.openWhenIdle)
+            }
+
+            Section {
                 Toggle("Haptic feedback", isOn: $prefs.haptics)
+                LabeledContent("Intensity") {
+                    HStack(spacing: 10) {
+                        Picker("Intensity", selection: $prefs.hapticStrength) {
+                            Text("Light").tag(Preferences.HapticStrength.light)
+                            Text("Medium").tag(Preferences.HapticStrength.medium)
+                            Text("Strong").tag(Preferences.HapticStrength.strong)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 210)
+                        Button("Test") { Haptics.shared.fire(prefs.hapticStrength) }
+                    }
+                }
+                .disabled(!prefs.haptics)
+                Toggle("When the island opens", isOn: $prefs.hapticOnOpen).disabled(!prefs.haptics)
+                Toggle("When the island closes", isOn: $prefs.hapticOnClose).disabled(!prefs.haptics)
+                Toggle("When you press a button", isOn: $prefs.hapticOnButtons).disabled(!prefs.haptics)
+            } header: {
+                Text("Haptics")
+            } footer: {
+                Text("Felt on the built-in trackpad or a Magic Trackpad. Needs “Force Click and haptic feedback” on in Trackpad settings.")
+                    .foregroundStyle(.secondary)
             }
 
             Section("Look") {
@@ -136,7 +161,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 680)
+        .frame(width: 480, height: 720)
     }
 }
 

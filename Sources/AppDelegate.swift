@@ -103,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         nowPlaying.onUpdate = { [weak self] info, art, accent in self?.apply(info, art, accent) }
         nowPlaying.start()
+        _ = Haptics.shared // open the trackpad actuator now, not on the first hover
 
         // Dev hook for screenshots: opens the island 1.5 s after launch and holds it open.
         if ProcessInfo.processInfo.environment["ISLAND_PREVIEW"] == "expanded" {
@@ -207,8 +208,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             expandWork?.cancel()
             let w = DispatchWorkItem { [weak self] in
-                guard let self, !self.hovering, !self.holdOpen else { return }
+                guard let self, !self.hovering, !self.holdOpen, self.model.expanded else { return }
                 self.model.expanded = false
+                Haptics.shared.play(.close)
                 if self.model.mirror { self.model.mirror = false; self.camera.stop() }
                 self.updateSpectrum()
             }
@@ -221,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !model.expanded, !hiddenForFullScreen else { return }
         if !prefs.openWhenIdle && !model.media.hasContent { return }
         model.expanded = true
-        if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+        Haptics.shared.play(.open)
         updateSpectrum()
     }
 
@@ -283,6 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func send(_ cmd: MediaCommand) {
+        Haptics.shared.play(.button)
         if cmd == .toggle {
             // Respond instantly; the next MediaRemote report confirms.
             var m = model.media
@@ -321,6 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Mirror
 
     private func toggleMirror() {
+        Haptics.shared.play(.button)
         if model.mirror {
             model.mirror = false
             camera.stop()

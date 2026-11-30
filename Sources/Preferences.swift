@@ -12,6 +12,13 @@ final class Preferences: ObservableObject {
     enum Motion: String, CaseIterable { case bouncy, smooth, snappy }
     enum IslandSize: String, CaseIterable { case compact, regular, wide }
     enum Display: String, CaseIterable { case builtIn, main }
+    enum HapticStrength: String, CaseIterable {
+        case light, medium, strong
+        /// Force Touch actuation waveforms, lightest to firmest.
+        var actuationID: Int32 {
+            switch self { case .light: return 3; case .medium: return 4; case .strong: return 6 }
+        }
+    }
 
     /// Seconds the music pill stays after pausing. -1 = stay until the player stops.
     static let lingerChoices: [(Double, String)] = [(5, "5 seconds"), (20, "20 seconds"), (60, "1 minute"), (-1, "Always")]
@@ -23,7 +30,12 @@ final class Preferences: ObservableObject {
     @Published var openDelay: Double { didSet { d.set(openDelay, forKey: "openDelay") } }
     @Published var closeDelay: Double { didSet { d.set(closeDelay, forKey: "closeDelay") } }
     @Published var openWhenIdle: Bool { didSet { d.set(openWhenIdle, forKey: "openWhenIdle") } }
+    // Haptics
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
+    @Published var hapticStrength: HapticStrength { didSet { d.set(hapticStrength.rawValue, forKey: "hapticStrength") } }
+    @Published var hapticOnOpen: Bool { didSet { d.set(hapticOnOpen, forKey: "hapticOnOpen") } }
+    @Published var hapticOnClose: Bool { didSet { d.set(hapticOnClose, forKey: "hapticOnClose") } }
+    @Published var hapticOnButtons: Bool { didSet { d.set(hapticOnButtons, forKey: "hapticOnButtons") } }
     // Look
     @Published var motion: Motion { didSet { d.set(motion.rawValue, forKey: "motion") } }
     @Published var islandSize: IslandSize { didSet { d.set(islandSize.rawValue, forKey: "islandSize") } }
@@ -42,6 +54,7 @@ final class Preferences: ObservableObject {
 
     private init() {
         openMode = .hover; openDelay = 0.1; closeDelay = 0.35; openWhenIdle = true; haptics = true
+        hapticStrength = .medium; hapticOnOpen = true; hapticOnClose = false; hapticOnButtons = true
         motion = .smooth; islandSize = .regular; showSourceIcon = true
         display = .builtIn; hideInFullScreen = false
         showMusic = true; eqColor = .album; customColor = NSColor(srgbRed: 0.4, green: 0.8, blue: 1, alpha: 1); linger = 20
@@ -63,6 +76,10 @@ final class Preferences: ObservableObject {
         closeDelay = n("closeDelay", closeDelay, 0...2)
         openWhenIdle = b("openWhenIdle", openWhenIdle)
         haptics = b("haptics", haptics)
+        hapticStrength = e("hapticStrength", hapticStrength)
+        hapticOnOpen = b("hapticOnOpen", hapticOnOpen)
+        hapticOnClose = b("hapticOnClose", hapticOnClose)
+        hapticOnButtons = b("hapticOnButtons", hapticOnButtons)
         motion = e("motion", motion)
         islandSize = e("islandSize", islandSize)
         showSourceIcon = b("showSourceIcon", showSourceIcon)
@@ -78,10 +95,11 @@ final class Preferences: ObservableObject {
     }
 
     func restoreDefaults() {
-        for key in ["openMode", "openDelay", "closeDelay", "openWhenIdle", "haptics", "motion", "islandSize",
+        for key in ["openMode", "openDelay", "closeDelay", "openWhenIdle", "haptics", "hapticStrength", "hapticOnOpen", "hapticOnClose", "hapticOnButtons", "motion", "islandSize",
                     "showSourceIcon", "display", "hideInFullScreen", "showMusic", "eqColor", "customColor",
                     "linger", "showCamera", "mirrorCamera"] { d.removeObject(forKey: key) }
         openMode = .hover; openDelay = 0.1; closeDelay = 0.35; openWhenIdle = true; haptics = true
+        hapticStrength = .medium; hapticOnOpen = true; hapticOnClose = false; hapticOnButtons = true
         motion = .smooth; islandSize = .regular; showSourceIcon = true
         display = .builtIn; hideInFullScreen = false
         showMusic = true; eqColor = .album; customColor = NSColor(srgbRed: 0.4, green: 0.8, blue: 1, alpha: 1); linger = 20
